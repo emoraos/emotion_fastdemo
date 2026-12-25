@@ -1,0 +1,13 @@
+**
+!scripts/Dockerfile
+!requirements.txt
+!app/**/*.py
+!app/static/**
+**/.env*
+**/__pycache__
+**/node_modules
+**/tests
+**/*.test.*
+**/*.spec.*
+**/test_*.py
+**/*_test.py

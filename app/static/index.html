@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finnox 视频情绪分析</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳转到视频分析</a>
+  <h1 class="sr-only">Finnox 视频情绪分析</h1>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <div class="workspace">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="section-head"><h2 id="library-title">视频库</h2></div>
+      <form id="upload-form">
+        <input id="video-file" class="sr-only" name="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-msvideo" aria-label="选择视频" required>
+        <label id="dropzone" class="dropzone" for="video-file"><svg class="upload-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><strong id="upload-prompt">选择或拖入视频</strong><span id="file-name">MP4、WebM 等 · 最大 100 MB</span></label>
+        <button id="upload" type="submit" class="primary full">上传</button>
+      </form>
+      <label for="search" class="sr-only">搜索视频名称</label>
+      <div class="library-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="搜索视频名称" autocomplete="off"></div>
+      <p id="library-count" class="muted small">正在加载视频库…</p>
+      <div id="video-list" class="video-list" aria-live="polite"></div>
+    </aside>
+    <main id="main-content" class="analysis-workspace" tabindex="-1">
+      <div class="section-head player-heading">
+        <div class="title-wrap">
+          <h2 id="video-title">选择一个视频</h2>
+          <p id="video-meta" class="muted small">从左侧上传视频，或打开已有记录。</p>
+        </div>
+        <div class="analysis-launcher">
+          <p id="analysis-feedback" class="analysis-feedback" role="status" hidden></p>
+          <form id="analysis-form" class="analysis-settings">
+            <label>结果语言<select id="language"><option value="zh">中文</option><option value="en">English</option></select></label>
+            <button id="analyze" type="submit" class="primary" disabled>开始分析</button>
+          </form>
+        </div>
+      </div>
+      <div class="result-layout">
+        <section class="video-column" aria-label="视频与情绪变化">
+          <div class="result-video-card">
+            <div class="player-shell">
+              <video id="player" playsinline preload="metadata" hidden></video>
+              <div id="player-empty" class="player-empty"><svg class="play-symbol" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="32" rx="8"/><path d="m20 17 11 7-11 7z"/></svg><strong>从一段视频开始</strong><p>分析后可点击情绪片段，回看对应时刻。</p></div>
+              <div id="player-controls" class="player-controls" role="group" aria-label="视频播放控制" hidden>
+                <div id="emotion-seek" class="emotion-seek" role="slider" tabindex="0" aria-label="播放进度与情绪时间线" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-disabled="true">
+                  <div class="seek-rail" aria-hidden="true"><div id="seek-buffer" class="seek-buffer"></div><div id="timeline" class="emotion-track"></div><div id="seek-played" class="seek-played"></div></div>
+                  <div id="emotion-playhead" class="emotion-playhead" aria-hidden="true"></div>
+                  <div id="seek-tooltip" class="seek-tooltip" aria-hidden="true" hidden></div>
+                </div>
+                <div class="player-control-row">
+                  <button id="play-button" type="button" aria-label="播放" title="播放" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
+                  <span id="player-time">00:00 / 00:00</span>
+                  <button id="mute-button" type="button" aria-label="静音" title="静音" aria-pressed="false" disabled></button>
+                  <input id="volume-control" type="range" min="0" max="1" step="0.05" value="1" aria-label="音量" disabled>
+                  <select id="rate-select" aria-label="播放速度" disabled><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+                  <button id="fullscreen-button" type="button" aria-label="全屏" title="全屏" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="timeline-caption"><span id="segment-count" class="muted small">暂无分析结果</span><div id="legend" class="legend"></div></div>
+            <p id="playback-error" class="muted small" hidden>浏览器无法播放此编码，请使用 H.264 编码的 MP4 重新上传。</p>
+            <div class="result-segments"><h3>情绪状态变化</h3><div id="segments" class="segment-list"><p class="empty-copy">暂无片段。</p></div></div>
+          </div>
+        </section>
+        <section class="result-details" aria-labelledby="detail-title">
+          <div class="section-head analysis-heading">
+            <h2 id="detail-title">分析详情</h2>
+            <div class="history-toolbar"><label class="sr-only" for="analysis-history">分析历史</label><select id="analysis-history" disabled><option>暂无记录</option></select></div>
+            <p id="result-settings" class="muted small"></p>
+          </div>
+          <section class="detail-card summary-card"><h3>全片摘要</h3><p id="summary" class="empty-copy" role="status">选择视频并开始分析，即可查看摘要与片段详情。</p></section>
+          <section id="intent-section" class="detail-card intent-card"><h3>全片说话人意图</h3><div class="intent-heading"><strong id="intent-label">暂未提供</strong><span id="intent-confidence" class="small"></span></div><p id="intent-explanation"></p></section>
+          <div class="detail-heading"><h3>片段详情</h3><span id="detail-context" class="muted small"></span></div>
+          <div class="evidence-grid">
+            <section class="detail-card"><h3>视觉</h3><p id="visual-evidence">暂未提供视觉说明。</p></section>
+            <section class="detail-card"><h3>音频</h3><p id="audio-evidence">暂未提供音频说明。</p></section>
+            <section class="detail-card"><h3>文本</h3><p id="text-evidence">暂未提供文本说明。</p></section>
+            <section class="detail-card"><h3>综合</h3><p id="combined-evidence">暂未提供综合说明。</p></section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <footer>Finnox 情绪分析 API 演示 · 分析结果用于观察与参考，请结合视频内容理解。</footer>
+</body>
+</html>
